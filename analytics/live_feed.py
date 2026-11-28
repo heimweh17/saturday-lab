@@ -127,14 +127,26 @@ def game_detail(game):
     competition = data.get("header", {}).get("competitions", [{}])[0]
     competitors = competition.get("competitors", [])
     detail = {"periods": None, "box": None, "venue": None, "attendance": None}
+    scoreboard = {}
     if len(competitors) == 2:
         home = next((row for row in competitors if row.get("homeAway") == "home"), None)
         away = next((row for row in competitors if row.get("homeAway") == "away"), None)
         if home and away:
+            home_score, away_score = numeric(home.get("score")), numeric(away.get("score"))
+            if home_score is not None and away_score is not None:
+                scoreboard.update({"hs": home_score, "as": away_score})
             detail["periods"] = {
                 "away": [int(float(row["displayValue"])) for row in away.get("linescores", [])],
                 "home": [int(float(row["displayValue"])) for row in home.get("linescores", [])],
             }
+    status = competition.get("status", {}).get("type", {})
+    if status.get("state") in ("pre", "in", "post"):
+        scoreboard.update(
+            status=status.get("name", game["status"]),
+            state=status["state"],
+            statusDetail=status.get("detail") or status.get("description") or game["statusDetail"],
+            completed=bool(status.get("completed")),
+        )
     box_rows = data.get("boxscore", {}).get("teams", [])
     if game["state"] in ("in", "post") and box_rows:
         detail["box"] = {
@@ -161,7 +173,7 @@ def game_detail(game):
     )
     if broadcast:
         detail["broadcast"] = broadcast
-    return detail
+    return detail, scoreboard
 
 
 def canonical(payload):
@@ -309,7 +321,8 @@ def main():
         jobs = {pool.submit(game_detail, game): game for game in details_needed}
         for future in as_completed(jobs):
             game = jobs[future]
-            game["detail"] = future.result()
+            game["detail"], scoreboard = future.result()
+            game.update(scoreboard)
 
     payload = {
         "version": 1,

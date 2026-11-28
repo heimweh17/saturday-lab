@@ -1,9 +1,24 @@
 import unittest
+from unittest.mock import patch
 
 import live_feed
 
 
 class LiveFeedTest(unittest.TestCase):
+    def test_summary_supplies_live_scores_missing_from_team_schedule(self):
+        summary = {"header": {"competitions": [{
+            "status": {"type": {"name": "STATUS_IN_PROGRESS", "state": "in", "detail": "9:00 - 4th Quarter", "completed": False}},
+            "competitors": [
+                {"homeAway": "home", "score": "38", "linescores": [{"displayValue": "7"}]},
+                {"homeAway": "away", "score": "0", "linescores": [{"displayValue": "0"}]},
+            ],
+        }]}}
+        with patch.object(live_feed, "fetch_json", return_value=summary):
+            detail, scoreboard = live_feed.game_detail({"id": "401858540", "state": "in", "status": "STATUS_SCHEDULED", "statusDetail": "Upcoming"})
+        self.assertEqual((scoreboard["hs"], scoreboard["as"]), (38, 0))
+        self.assertEqual(scoreboard["state"], "in")
+        self.assertEqual(detail["periods"], {"away": [0], "home": [7]})
+
     def test_box_rates_preserve_missing_denominators(self):
         box = live_feed.normalized_box([
             {"name": "completionAttempts", "displayValue": "18/30"},

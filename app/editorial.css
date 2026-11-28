@@ -98,6 +98,14 @@ h1, h2, h3 { text-wrap: balance; }
 .map-legend span { display: inline-flex; align-items: center; gap: 5px; }
 .map-legend i { height: 8px; width: 8px; border-radius: 50%; background: #91a5b0; }
 .map-legend .map-ranked { background: conic-gradient(#a53d25 33%, #325a8f 33% 66%, #684a8f 66%); }
+.map-search { position: relative; display: flex; align-items: center; margin: 11px 0 8px; }
+.map-search > svg { position: absolute; left: 11px; color: var(--quiet); pointer-events: none; }
+.map-search input { width: 100%; height: 39px; padding: 0 12px 0 36px; border: 1px solid var(--line); background: #fff; color: var(--ink); font-size: 13px; }
+.map-search-results { position: absolute; z-index: 8; top: calc(100% + 3px); left: 0; right: 0; max-height: 265px; overflow-y: auto; background: #fff; border: 1px solid var(--line); box-shadow: 0 8px 22px #17232d22; }
+.map-search-results button { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 43px; padding: 5px 11px; text-align: left; color: var(--ink); }
+.map-search-results button:hover, .map-search-results button:focus-visible { background: #eef2f5; }
+.map-search-results button small { margin-left: auto; color: var(--quiet); }
+.map-search-results > span { display: block; padding: 11px; color: var(--quiet); font-size: 13px; }
 
 .site-shell :is(.ranking-panel, .surface, .score-card, .scores-toolbar, .plot-panel, .strength-map-panel, .advanced-details) {
   border: 1px solid var(--line);
@@ -114,6 +122,10 @@ h1, h2, h3 { text-wrap: balance; }
 }
 .site-shell :is(.score-card, .directory-team-card):hover { transform: none; box-shadow: none; border-color: #8798a9; }
 .score-card .score-value { font-variant-numeric: tabular-nums; }
+.score-card-live { border-top-color: var(--sports-accent) !important; }
+.score-card-live .score-card-top span { color: #a83726; font-weight: 800; }
+.score-card-live .scores-team-line b { color: var(--ink); }
+.game-center .game-feed-time { margin-top: 10px; color: #e2b8a8; font-size: 11px; }
 .team-search-hero { background: #fff; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); }
 .team-search-hero input { border: 1px solid var(--line); }
 .team-search-hero > :is(span,svg) { color: var(--quiet); }
