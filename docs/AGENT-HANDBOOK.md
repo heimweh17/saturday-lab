@@ -82,7 +82,7 @@ Important files:
 |---|---|
 | `manifest.json` | Available seasons, latest season, source audit, high-level config. Weekly/research publication only. |
 | `<season>.json` | Weekly snapshots, teams, completed games, frozen historical predictions, production model payload. Historical seasons are immutable. |
-| `fixtures.json` | Full current-season published schedule and coverage audit. Refreshed during the weekly pipeline. |
+| `fixtures.json` | Full current-season published schedule and coverage audit. Refreshed weekly and extended when a new game ID requires a static route. |
 | `live-2026.json` | Mutable current-game feed. Refreshed hourly without a full site build. |
 | `box-<season>.json` | Team box-score archive. Historical files are fixed; current year updates weekly. |
 | `periods-<season>.json` | Validated scoring by period. Current completed live periods are archived weekly. |
@@ -181,7 +181,7 @@ The shared publication concurrency group prevents a weekly write from racing a l
 
 `preview-current-rankings.yml` is an intentionally nonpublishing research path linked by the current rankings page. It calculates with the same frozen v6 pipeline, shows the Top 30 in the Actions summary, retains a complete JSON artifact for one day, and has only `contents: read`. Do not add commit, Pages publication or dated-snapshot writes to this workflow.
 
-The homepage `UP NEXT` board is computed in `app/game-strip.tsx` from the refreshed `fixtures.json` plus the latest `99` snapshot. It finds the earliest remaining scheduled FBS week, scores games by 60% team quality and 40% projected closeness, applies the published eligibility rule, and shows up to 10 games. Therefore it advances automatically after the Monday fixture/model update; it is not a hard-coded Week 4 list. Exact historical ranking snapshot pages omit this current-week board so their context stays frozen.
+The homepage `UP NEXT` board is computed in `app/game-strip.tsx` from the current live schedule (falling back to `fixtures.json`) plus the latest `99` snapshot. It finds the earliest remaining scheduled FBS slate, limits postseason candidates to the next seven days, scores games by 60% team quality and 40% projected closeness, applies the published eligibility rule, and shows up to 10 games. Completed games leave the board as the live feed changes; ratings remain on the weekly snapshot. Exact historical ranking snapshot pages omit this current-week board so their context stays frozen.
 
 The frequent feed and weekly workflow share one concurrency group so they cannot push competing commits. Both must remain idempotent: game ID is the unique key, and no-change refreshes exit without a commit.
 

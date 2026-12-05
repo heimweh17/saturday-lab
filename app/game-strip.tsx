@@ -6,6 +6,7 @@ import {asset} from '@/lib/paths';
 import {modelPredict} from '@/lib/model';
 import {Logo} from './ui';
 import {gameWeekLabel} from '@/lib/game-week';
+import {fetchLiveFeed,type LiveFeed} from '@/lib/live-feed';
 
 type Fixture={id:string;date:string;week:number;home:string;away:string;homeName:string;awayName:string;neutral:boolean;completed:boolean;status:string;fbs:boolean};
 type Fixtures={games:Fixture[]};
@@ -16,11 +17,13 @@ const kickoff=(date:string)=>new Date(date).toLocaleString('en-US',{weekday:'sho
 
 export function GameStrip({data,onOpenTeam,onOpenMatchup}:{data:Season;onOpenTeam:(id:string)=>void;onOpenMatchup:(seed:MatchupSeed)=>void}){
   const [fixtures,setFixtures]=useState<Fixtures|null>(null);
+  const [live,setLive]=useState<LiveFeed|null>(null);
   useEffect(()=>{const c=new AbortController();fetch(asset('/data/fixtures.json'),{signal:c.signal}).then(r=>r.json()).then(d=>setFixtures(d as Fixtures)).catch(()=>{});return()=>c.abort()},[]);
+  useEffect(()=>{const c=new AbortController();const refresh=()=>fetchLiveFeed(2026,c.signal).then(setLive).catch(()=>{});refresh();const timer=window.setInterval(()=>{if(document.visibilityState==='visible')refresh()},60_000);return()=>{c.abort();clearInterval(timer)}},[]);
   const board=useMemo(()=>{
-    if(!fixtures||data.season!==2026)return {week:null,games:[] as BoardGame[]};
+    if((!fixtures&&!live)||data.season!==2026)return {week:null,games:[] as BoardGame[]};
     const latest=data.snapshots['99'],byId=new Map(latest.teams.map(t=>[t.id,t]));
-    const future=fixtures.games.filter(g=>!g.completed&&g.fbs&&g.status==='STATUS_SCHEDULED'&&g.date>String(latest.through)&&byId.has(g.home)&&byId.has(g.away));
+    const future=(live?.games??fixtures?.games??[]).filter(g=>!g.completed&&g.fbs&&g.status==='STATUS_SCHEDULED'&&g.date>String(latest.through)&&byId.has(g.home)&&byId.has(g.away));
     const next=future.slice().sort((a,b)=>a.date.localeCompare(b.date))[0];
     if(!next)return {week:null,games:[] as BoardGame[]};
     const week=next.week;
@@ -35,7 +38,7 @@ export function GameStrip({data,onOpenTeam,onOpenMatchup}:{data:Season;onOpenTea
     const eligible=candidates.filter(g=>{const ranks=[g.awayTeam.modelRank??g.awayTeam.rank,g.homeTeam.modelRank??g.homeTeam.rank].sort((a,b)=>a-b);return ranks[0]<=25||ranks[1]<=50});
     const games=(eligible.length>=8?eligible:candidates).sort((a,b)=>b.marqueeScore-a.marqueeScore).slice(0,10);
     return {week,games};
-  },[fixtures,data]);
+  },[fixtures,live,data]);
   if(!board.games.length)return null;
   return <section className="game-strip" aria-label={`Featured ${gameWeekLabel(board.week!)} games`}><div className="game-strip-label"><strong>{gameWeekLabel(board.week!)}</strong><small>Featured games</small></div><div className="game-strip-scroll">{board.games.map(g=>{
     const awayPct=g.awayProbability==null?null:Math.round(g.awayProbability*100),homePct=awayPct==null?null:100-awayPct;

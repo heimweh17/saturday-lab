@@ -67,6 +67,7 @@ class LiveFeedTest(unittest.TestCase):
         ba = live_feed.pregame_prediction({**base, "home": "b", "away": "a"}, season)
         self.assertAlmostEqual(ab["homeWinProbability"] + ba["homeWinProbability"], 1)
         self.assertEqual(ab["snapshotThrough"], "2026-09-20T00:00Z")
+        self.assertEqual(ab["features"], [1, 0.0, 0.0])
 
     def test_pregame_probability_cannot_use_a_post_kickoff_snapshot(self):
         season = {
