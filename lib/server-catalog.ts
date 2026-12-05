@@ -41,6 +41,6 @@ export const rankingSeasonParams=()=>seasons.map(season=>({season:String(season)
 export const rankingSnapshotParams=()=>seasons.flatMap(season=>seasonWeeks(season).filter(week=>week!==99).map(week=>({season:String(season),snapshot:snapshotSlug(week)})));
 export const weekFromSnapshotSlug=(value:string)=>{const match=/^(week|postseason)-(\d+)$/.exec(value);if(!match)return null;return match[1]==='week'?Number(match[2]):30+Number(match[2])};
 export const hasSnapshot=(season:number,week:number)=>seasons.includes(season)&&seasonWeeks(season).includes(week);
-export const gameBySlug=(season:number,slug:string)=>allGames().find(game=>game.season===season&&gameSlug(game)===slug);
-export const gameParams=()=>allGames().map(game=>({season:String(game.season),game:gameSlug(game)}));
+export const gameBySlug=(season:number,slug:string)=>allGames().find(game=>game.season===season&&(gameSlug(game)===slug||(season===2026&&(game.week>=30||game.awayName==='TBD'||game.homeName==='TBD')&&game.id===slug)));
+export const gameParams=()=>allGames().flatMap(game=>[{season:String(game.season),game:gameSlug(game)},...(game.season===2026&&(game.week>=30||game.awayName==='TBD'||game.homeName==='TBD')?[{season:String(game.season),game:game.id}]:[])]);
 export const recentMeetings=(game:CatalogGame,limit=4)=>allGames().filter(other=>other.completed&&other.id!==game.id&&other.date<game.date&&other.season>=game.season-4&&((other.home===game.home&&other.away===game.away)||(other.home===game.away&&other.away===game.home))).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,limit);

@@ -9,4 +9,5 @@ export const teamWeekPath=(team:TeamRouteLike,season:number,week:number)=>`${tea
 export const snapshotSlug=(week:number)=>week>=30?`postseason-${week-30}`:`week-${week}`;
 export const rankingsPath=(season:number,latestSeason:number,week=99)=>week===99?(season===latestSeason?'/':`/rankings/${season}/`):`/rankings/${season}/${snapshotSlug(week)}/`;
 export const gameSlug=(game:GameRouteLike)=>`${slugify(game.awayName)}-${game.neutral?'vs':'at'}-${slugify(game.homeName)}-${game.id}`;
-export const gamePath=(game:GameRouteLike)=>`/games/${game.season}/${gameSlug(game)}/`;
+// A placeholder opponent can later change without changing ESPN's game ID.
+export const gamePath=(game:GameRouteLike)=>`/games/${game.season}/${game.awayName==='TBD'||game.homeName==='TBD'?game.id:gameSlug(game)}/`;

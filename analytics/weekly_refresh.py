@@ -143,6 +143,9 @@ def main() -> None:
     manifest_path = DATA / "manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     old_predictions = {row["id"]: row for row in old.get("predictions", [])}
+    live_path = DATA / f"live-{SEASON}.json"
+    live_games = json.loads(live_path.read_text(encoding="utf-8")).get("games", []) if live_path.exists() else []
+    frozen_live = {row["id"]: row["pregame"] for row in live_games if row.get("pregame") and row.get("completed")}
     season = seasons[SEASON]
     predictions = []
     week_cutoffs = {week: min(game["date"] for game in season["games"] if game["week"] == week) for week in season["weeks"]}
@@ -151,6 +154,7 @@ def main() -> None:
             continue
         p = probability(game, states, coef)
         archived = old_predictions.get(game["id"], {})
+        live_pregame = frozen_live.get(game["id"], {}) if not archived else {}
         state = states[f'{SEASON}:{game["week"]}']
         home, away = state[game["home"]], state[game["away"]]
         margin = home["q"][0] - away["q"][0] + (0 if game["neutral"] else 3.0)
@@ -158,9 +162,10 @@ def main() -> None:
         predictions.append({
             **game,
             "margin": float(margin), "homeScore": float((total + margin) / 2), "awayScore": float((total - margin) / 2),
-            "prob": float(archived.get("prob", p)), "outcome": int(game["hs"] > game["as"]),
-            "cutoff": archived.get("cutoff", week_cutoffs[game["week"]]),
-            "modelVersion": archived.get("modelVersion", "6.0.0"),
+            "prob": float(archived.get("prob", live_pregame.get("homeWinProbability", p))), "outcome": int(game["hs"] > game["as"]),
+            "cutoff": archived.get("cutoff", live_pregame.get("snapshotThrough") or week_cutoffs[game["week"]]),
+            "modelVersion": archived.get("modelVersion", live_pregame.get("modelVersion", "6.0.0")),
+            **({"forecastFeatures": archived.get("forecastFeatures", live_pregame.get("features"))} if archived.get("forecastFeatures") or live_pregame.get("features") else {}),
         })
     snapshots, previous_ranks, previous_strength, previous_index, previous_states = {}, {}, {}, {}, {}
     for week in season["weeks"] + [99]:

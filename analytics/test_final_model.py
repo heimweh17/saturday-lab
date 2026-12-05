@@ -42,7 +42,11 @@ class FinalModelTests(unittest.TestCase):
    for p in data['predictions']:
     snap=data['snapshots'][str(p['week'])];teams={t['id']:t for t in snap['teams']};a=teams[p['home']]['modelState'];b=teams[p['away']]['modelState'];loc=0 if p['neutral'] else 1
     feature=(lambda aa,bb,ll,dd:r5.features(aa,bb,ll,'prior',dd)) if 'q' in a else r4.features; x=np.array(feature(a,b,loc,p['date']));prob=config['weight']*pipeline.sigmoid(x@coef)+(1-config['weight'])*pipeline.sigmoid(x[0]/8)
-    self.assertAlmostEqual(prob,p['prob'],places=12);self.assertAlmostEqual(prob,lookup[p['id']]['prob'],places=12)
+    # A postseason game can use the later, pre-kickoff live snapshot instead
+    # of the single pre-bowl batch state. Preserve its exact feature vector.
+    archived_prob=float(pipeline.sigmoid(np.array(p['forecastFeatures'])@coef)) if p.get('forecastFeatures') else prob
+    self.assertAlmostEqual(archived_prob,p['prob'],places=12);self.assertAlmostEqual(archived_prob,lookup[p['id']]['prob'],places=12)
+    if p.get('forecastFeatures'):self.assertLess(p['cutoff'],p['date'])
     np.testing.assert_allclose(x,-np.array(feature(b,a,-loc,p['date'])),atol=1e-12)
     self.assertLess(a['lastDate'] or '',p['cutoff']);self.assertLess(b['lastDate'] or '',p['cutoff'])
    latest=data['snapshots']['99']['teams'];self.assertEqual(sorted(t['modelRank'] for t in latest),list(range(1,len(latest)+1)))

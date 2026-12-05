@@ -99,7 +99,7 @@ def schedule_game(event, fbs_ids):
     return {
         "id": str(event["id"]),
         "season": int(event.get("season", {}).get("year", 0) or 0),
-        "week": int(event.get("week", {}).get("number") or 0),
+        "week": int(event.get("week", {}).get("number") or 0) + (30 if int(event.get("seasonType", {}).get("type") or 2) == 3 else 0),
         "date": event["date"],
         "home": str(home["id"]),
         "away": str(away["id"]),
@@ -234,6 +234,7 @@ def pregame_prediction(game, season_data):
     probability = 1 / (1 + math.exp(-max(-30, min(30, logit))))
     return {
         "homeWinProbability": probability,
+        "features": features,
         "modelVersion": model["version"],
         "snapshotThrough": snapshot.get("through"),
         "calculatedAt": datetime.now(timezone.utc).isoformat(),
@@ -253,14 +254,14 @@ def main():
     events = {}
     failures = []
 
-    def fetch_team(team_id):
+    def fetch_team(team_id, season_type):
         return fetch_json(
             "https://site.api.espn.com/apis/site/v2/sports/football/college-football/teams/"
-            f"{team_id}/schedule?season={season}"
+            f"{team_id}/schedule?season={season}&seasontype={season_type}"
         )
 
     with ThreadPoolExecutor(max_workers=8) as pool:
-        jobs = {pool.submit(fetch_team, team_id): team_id for team_id in sorted(fbs_ids)}
+        jobs = {pool.submit(fetch_team, team_id, season_type): (team_id, season_type) for team_id in sorted(fbs_ids) for season_type in (2, 3)}
         for future in as_completed(jobs):
             try:
                 data = future.result()
@@ -284,7 +285,7 @@ def main():
         if game["state"] == "pre":
             current_through = season_data["snapshots"]["99"].get("through")
             prior_pregame = (prior or {}).get("pregame") or {}
-            if prior and prior.get("date") == game["date"] and prior_pregame.get("snapshotThrough") == current_through:
+            if prior and prior.get("date") == game["date"] and prior_pregame.get("snapshotThrough") == current_through and prior_pregame.get("features"):
                 game["pregame"] = prior["pregame"]
             else:
                 game["pregame"] = pregame_prediction(game, season_data)

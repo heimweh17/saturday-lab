@@ -5,6 +5,7 @@ import type {Season,Team} from './types';
 import {asset} from '@/lib/paths';
 import {modelPredict} from '@/lib/model';
 import {Logo} from './ui';
+import {gameWeekLabel} from '@/lib/game-week';
 
 type Fixture={id:string;date:string;week:number;home:string;away:string;homeName:string;awayName:string;neutral:boolean;completed:boolean;status:string;fbs:boolean};
 type Fixtures={games:Fixture[]};
@@ -20,8 +21,10 @@ export function GameStrip({data,onOpenTeam,onOpenMatchup}:{data:Season;onOpenTea
     if(!fixtures||data.season!==2026)return {week:null,games:[] as BoardGame[]};
     const latest=data.snapshots['99'],byId=new Map(latest.teams.map(t=>[t.id,t]));
     const future=fixtures.games.filter(g=>!g.completed&&g.fbs&&g.status==='STATUS_SCHEDULED'&&g.date>String(latest.through)&&byId.has(g.home)&&byId.has(g.away));
-    const week=Math.min(...future.map(g=>g.week));
-    const candidates=future.filter(g=>g.week===week).map(g=>{
+    const next=future.slice().sort((a,b)=>a.date.localeCompare(b.date))[0];
+    if(!next)return {week:null,games:[] as BoardGame[]};
+    const week=next.week;
+    const candidates=future.filter(g=>g.week===week&&(week<30||Date.parse(g.date)<Date.parse(next.date)+7*86400000)).map(g=>{
       const awayTeam=byId.get(g.away)!,homeTeam=byId.get(g.home)!;
       const awayProbability=data.model&&awayTeam.modelState&&homeTeam.modelState?modelPredict(awayTeam.modelState,homeTeam.modelState,g.neutral?0:-1,data.model,g.date).probability:null;
       const awayRank=awayTeam.modelRank??awayTeam.rank,homeRank=homeTeam.modelRank??homeTeam.rank;
@@ -34,7 +37,7 @@ export function GameStrip({data,onOpenTeam,onOpenMatchup}:{data:Season;onOpenTea
     return {week,games};
   },[fixtures,data]);
   if(!board.games.length)return null;
-  return <section className="game-strip" aria-label={`Featured week ${board.week} games`}><div className="game-strip-label"><strong>Week {board.week}</strong><small>Featured games</small></div><div className="game-strip-scroll">{board.games.map(g=>{
+  return <section className="game-strip" aria-label={`Featured ${gameWeekLabel(board.week!)} games`}><div className="game-strip-label"><strong>{gameWeekLabel(board.week!)}</strong><small>Featured games</small></div><div className="game-strip-scroll">{board.games.map(g=>{
     const awayPct=g.awayProbability==null?null:Math.round(g.awayProbability*100),homePct=awayPct==null?null:100-awayPct;
     return <article className={`ticker-game${g.close?' ticker-close':''}`} key={g.id}><div className="ticker-time"><span>{kickoff(g.date)} ET</span><button onClick={()=>onOpenMatchup({a:g.awayTeam.id,b:g.homeTeam.id,venue:g.neutral?'neutral':'b',fixtureId:g.id,date:g.date,awayName:g.awayName,homeName:g.homeName,neutral:g.neutral})}>Game page <ChevronRight size={13}/></button></div>{g.close&&<span className="close-alert"><TriangleAlert size={11}/> Close</span>}<button className="ticker-team" onClick={()=>onOpenTeam(g.awayTeam.id)}><Logo team={g.awayTeam} size={25}/><strong><i>#{g.awayTeam.modelRank??g.awayTeam.rank}</i>{g.awayTeam.abbr}</strong><b>{awayPct??'—'}{awayPct!=null&&'%'}</b></button><button className="ticker-team" onClick={()=>onOpenTeam(g.homeTeam.id)}><Logo team={g.homeTeam} size={25}/><strong><i>#{g.homeTeam.modelRank??g.homeTeam.rank}</i>{g.homeTeam.abbr}</strong><b>{homePct??'—'}{homePct!=null&&'%'}</b></button>{awayPct!=null&&<div className="ticker-prob"><i style={{width:`${awayPct}%`,background:g.awayTeam.color}}/><i style={{width:`${homePct}%`,background:g.homeTeam.color}}/></div>}</article>})}</div><p className="ticker-method">Marquee score: 60% team quality · 40% projected closeness. Eligible games include a Top 25 team or two Top 50 teams.</p></section>;
 }
