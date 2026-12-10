@@ -1,0 +1,60 @@
+name: Archive weekly model inputs
+
+on:
+  workflow_run:
+    workflows: ["Publish weekly model snapshot"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Successful weekly publication run id to archive or retry
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: saturday-lab-research-archive
+  cancel-in-progress: false
+
+jobs:
+  archive:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          path: source
+      - uses: actions/checkout@v7
+        with:
+          ref: research-archive
+          path: archive
+          fetch-depth: 1
+      - name: Download inputs from the exact weekly run
+        uses: actions/download-artifact@v4
+        with:
+          name: weekly-model-inputs
+          run-id: ${{ github.event.workflow_run.id || inputs.run_id }}
+          github-token: ${{ github.token }}
+          path: transfer
+      - name: Verify and install immutable snapshot
+        env:
+          SOURCE_RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id }}
+        run: |
+          python source/analytics/archive_model_inputs.py install \
+            --stage transfer --archive archive --run-id "$SOURCE_RUN_ID"
+      - name: Publish archive branch only
+        env:
+          SOURCE_RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id }}
+        run: |
+          git -C archive config user.name "saturday-lab-research-bot"
+          git -C archive config user.email "saturday-lab-research-bot@users.noreply.github.com"
+          git -C archive add objects snapshots
+          if ! git -C archive diff --cached --quiet; then
+            git -C archive commit -m "Archive weekly model inputs from run $SOURCE_RUN_ID"
+            git -C archive push origin HEAD:research-archive
+          fi

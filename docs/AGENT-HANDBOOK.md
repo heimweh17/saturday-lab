@@ -43,6 +43,7 @@ Do not collapse these clocks. A Friday final may appear in the game center and m
 | `docs/SOCIAL-GRAPHICS.md` | Social graphics data ownership, selection rules, CLI and manual Action workflow. |
 | `docs/PRODUCT-BACKLOG.md` | Deferred product changes. Check before implementing a related request. |
 | `analytics/*-RESULTS.md` | Research decisions and evidence. Read the relevant report before changing the model. |
+| `analytics/archive_model_inputs.py`, `docs/RESEARCH-ARCHIVE.md` | Exact weekly research-input capture, integrity checks, independent archive branch and restore procedure. |
 
 Legacy directories such as `.sites-runtime`, `.vinext`, and some starter infrastructure are not the production path. The active site runs native Next.js 16.
 
@@ -178,6 +179,8 @@ The live feed also drives current team-page schedule placement. A completed game
 The shared publication concurrency group prevents a weekly write from racing a live-feed write. Before the expensive job begins, a publication-cycle guard skips a second formal snapshot unless a manual operator deliberately selects the `force` input. Both checkouts resolve the latest `main` after waiting in that shared queue. The independent QStash schedules target `live-game-refresh.yml`; its first successful Monday run after 6:00 a.m. acts as the weekly external backstop. The separate manual `allow_partial_sources` input bypasses the completeness failure only for a reviewed emergency and must remain false for scheduled runs.
 
 `social-graphics.yml` is a read-only, manually dispatched presentation workflow. It can render either the pregame Weekly Preview or the postgame Monday Recap from already published snapshots, frozen pregame forecasts, final scores and box data. It never commits, deploys, refits the model or creates a new weekly snapshot. See `docs/SOCIAL-GRAPHICS.md`.
+
+The weekly publisher also attempts a fail-open research-input capture after building the snapshot. A separate `Archive weekly model inputs` workflow validates the transfer artifact and stores content-addressed files on the isolated `research-archive` branch. It has its own concurrency group and never writes `main`, `gh-pages`, or the live feed. Do not use a later SportsDataverse download to claim reconstruction of an earlier source vintage. See `docs/RESEARCH-ARCHIVE.md`.
 
 `preview-current-rankings.yml` is an intentionally nonpublishing research path linked by the current rankings page. It calculates with the same frozen v6 pipeline, shows the Top 30 in the Actions summary, retains a complete JSON artifact for one day, and has only `contents: read`. Do not add commit, Pages publication or dated-snapshot writes to this workflow.
 

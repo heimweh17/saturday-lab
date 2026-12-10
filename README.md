@@ -83,6 +83,7 @@ Projected scores use a separate, frozen score layer without changing v6 probabil
 - Rate summaries use aggregate numerators/denominators. Missing and zero-attempt rates remain missing. Pass + rush attempts is explicitly a play-volume proxy.
 - EPA game logs come from the public cfbfastR pipeline; recruiting is a four-signed-class proxy, not a transfer-adjusted roster. Observed passers use only previous-season efficiency, linked after a completed game; there is no verified future starter, injury, coaching, weather, betting-line or garbage-time correction. Missing EPA pairs are omitted; missing talent is explicitly flagged.
 - Future schedules use fixed current strength and published rest intervals; hypothetical matchups assume equal rest. Win-count distributions assume independent outcomes.
+- Starting with the next successful weekly publication, exact model-input files are saved independently on the `research-archive` branch for prospective research. See [the archive and restore guide](docs/RESEARCH-ARCHIVE.md). Existing historical source vintages cannot be recovered retroactively.
 
 ## Run and build
 

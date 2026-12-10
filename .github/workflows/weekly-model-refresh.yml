@@ -142,6 +142,20 @@ jobs:
           python analytics/weekly_refresh.py
           python analytics/fixtures.py
           python analytics/live_feed.py
+      - name: Capture exact model inputs for independent research archive
+        id: research_capture
+        if: steps.readiness.outputs.ready == 'true'
+        continue-on-error: true
+        run: python analytics/archive_model_inputs.py capture --season 2026 --run-id "${{ github.run_id }}"
+      - name: Transfer research inputs to archive workflow
+        if: steps.readiness.outputs.ready == 'true' && steps.research_capture.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: weekly-model-inputs
+          path: analytics/production-cache/research-transfer/
+          if-no-files-found: error
+          retention-days: 7
       - name: Verify model and application
         if: steps.readiness.outputs.ready == 'true'
         run: |
