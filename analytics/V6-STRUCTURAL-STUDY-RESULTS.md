@@ -35,6 +35,8 @@ The pooled 2023–25 log-loss improvement is **0.000999**, below the prior durab
 
 The 2023–24 selection-stage best of the five single new metrics was **non-explosive rush EPA** by a tiny margin (0.536032 versus 0.536091 for line yards); it worsened 2026 from 0.573732 to 0.574562. Choosing line yards after seeing 2025–26 is exploratory selection, not an untouched test. This is another reason to hold it rather than promote it now.
 
+As an extra check, we used the Week 13 end-state to forecast the **10 conference-title games** present in the December 7 live feed. Both rebuilt v6 and the line-yards candidate picked 8 winners; log loss was 0.578230 and 0.569745 respectively. This adds a favorable observation for line yards, but ten games are too few to resolve the 2023 regression or the broad 2026 bootstrap interval. No title result entered the pregame state.
+
 ## Source-revision and publication boundary
 
 The reconstructed v6 probability differs from the site's sealed 2026 pregame probability by mean **0.00258**, 95th-percentile absolute difference **0.00735**, and maximum **0.02046** across the 607 games, because this replay uses revised operational sources. Consequently all candidate deltas above compare against the **same rebuilt v6**, never against a frozen forecast built from different source vintages. The sealed production v6 scored 0.574168 log loss and 70.68% accuracy on these games; it has not been rewritten.

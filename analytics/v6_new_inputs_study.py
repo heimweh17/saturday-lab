@@ -77,6 +77,21 @@ def main():
             pred[te]=expit(x[te]@coef);coeff[str(target)]=[float(coef[i]) for i in idx if i>=17]
         result["variants"][name]={**{k:metrics(pred[mask],y[mask]) for k,mask in masks.items()},"newCoefficients":coeff,"probabilities":[None if not np.isfinite(p) else float(p) for p in pred]}
         print(name,{k:round(result["variants"][name][k]["logLoss"],6) for k in masks},coeff["2026"],flush=True)
+    # Supplemental 10-game conference-title check: all ratings stop after Week 13.
+    live=json.loads((ROOT/'public/data/live-2026.json').read_text())
+    titles=[g for g in live['games'] if g.get('fbs') and g.get('completed') and g.get('week')==14 and g['home'] in states['2026:99'] and g['away'] in states['2026:99']]
+    title_x=[]
+    for g in titles:
+        a=states['2026:99'][g['home']];b=states['2026:99'][g['away']]
+        values=rating.features(a,b,0 if g['neutral'] else 1,'broad',g['date'])
+        title_x.append([*values[:13],*values[18:20],*values[20:22],*values[13:18]])
+    if titles:
+        title_x=np.asarray(title_x);outcome=np.array([g['hs']>g['as'] for g in titles],float);tr=(years>=2019)&(years<2026)
+        result['conferenceTitles']={'games':[g['id'] for g in titles]}
+        for name in ('v6_rebuild','line_yards_per_carry','rushing_stuff_rate'):
+            coef=fit(x[tr],y[tr],variants[name]);q=expit(title_x@coef)
+            result['conferenceTitles'][name]={**metrics(q,outcome),'probabilities':[float(v) for v in q]}
+        print('conference titles',{k:v['logLoss'] for k,v in result['conferenceTitles'].items() if isinstance(v,dict)},flush=True)
     RESULT.write_text(json.dumps(result,indent=2))
 
 if __name__=="__main__":main()
