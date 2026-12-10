@@ -1,0 +1,82 @@
+"""Read-only test of additional opponent-adjusted advanced game statistics."""
+import csv
+import json
+
+import numpy as np
+from scipy.optimize import minimize
+from scipy.special import expit
+
+import cohort_review as cohort
+import qb_review as qb
+import ranking_review as rating
+from pipeline import ROOT, load_data, metrics
+from weekly_refresh import number
+
+CACHE = ROOT / "analytics/production-cache"
+RESULT = CACHE / "new-inputs-results.json"
+BASE = [0, 6, 8, 9, 10, 11, 12, 13, 15, 16]
+NEW = [
+    ("line_yards_per_carry",1),
+    ("rushing_stuff_rate",-1),
+    ("EPA_non_explosive_passing_per_play",1),
+    ("EPA_non_explosive_rushing_per_play",1),
+    ("rushing_power_success_rate",1),
+]
+
+def fit(x,y,idx):
+    a=x[:,idx];scale=np.maximum(np.sqrt(np.mean(a*a,axis=0)),1e-6);z=a/scale
+    def objective(b):
+        v=z@b
+        return np.logaddexp(0,v).sum()-y@v+(b@b)/2, z.T@(expit(v)-y)+b
+    result=minimize(objective,np.zeros(len(idx)),jac=True,method="L-BFGS-B",bounds=[(None,None) if i==16 else (0,None) for i in idx],options={"maxiter":500,"ftol":1e-11})
+    if not result.success:raise RuntimeError(result.message)
+    coef=np.zeros(x.shape[1]);coef[idx]=result.x/scale
+    return coef
+
+
+def main():
+    rating.SOURCE_DATA = CACHE / "core"; rating.DIR = CACHE / "advanced"; cohort.DATA = CACHE / "roster"
+    rating.verify_files = lambda *_: None; cohort.r.verify_files = lambda *_: None
+    cohort.configure(); rating.NAMES = json.loads((ROOT / "lib/production-config.json").read_text())["featureNames"]
+    rating.UNIT_INDICES = list(range(14))
+    teams,seasons,talents,coverage = cohort.read_inputs()
+    for year in rating.YEARS:
+        with (rating.DIR / f"adv_team_gamelog_{year}.csv").open(encoding="utf-8-sig") as f:
+            lookup={(row["game_id"],row["team_id"]):row for row in csv.DictReader(f)}
+        for g in seasons[year]["games"]:
+            for i,t in enumerate((g["home"],g["away"])):
+                row=lookup.get((g["id"],t),{})
+                existing=[number(row,k) for k in ("first_downs_created_rate","EPA_passing_per_play","EPA_rushing_per_play","yards_per_play","EPA_explosive_rate")]
+                extra=[None if number(row,k) is None else sign*number(row,k) for k,sign in NEW]
+                g["units"][i].extend(existing+extra)
+    cfg=json.loads((ROOT / "lib/production-config.json").read_text())["selected"]["ratingConfig"]
+    states=cohort.build(teams,seasons,talents,cfg)
+    _,_,boxes,_=load_data(CACHE / "core");passers,_=qb.passer_states(teams,seasons,boxes)
+    for key,snap in states.items():
+        for t,s in snap.items():s["q"].extend(passers[key][t]["values"])
+    games=[g for year in range(2019,2027) for g in seasons[year]["games"] if g["fbs"]]
+    years=np.array([g["season"] for g in games]);weeks=np.array([g["week"] for g in games]);y=np.array([g["hs"]>g["as"] for g in games],float)
+    x=[]
+    for g in games:
+        a=states[f'{g["season"]}:{g["week"]}'][g["home"]];b=states[f'{g["season"]}:{g["week"]}'][g["away"]]
+        values=rating.features(a,b,0 if g["neutral"] else 1,"broad",g["date"])
+        # Keep the published 17-column layout, append 5 new net ratings.
+        x.append([*values[:13],*values[18:20],*values[20:22],*values[13:18]])
+    x=np.asarray(x);assert x.shape[1]==22
+    variants={"v6_rebuild":BASE}
+    for i,(name,_) in enumerate(NEW):variants[name]=BASE+[17+i]
+    variants["trench_pair"]=BASE+[17,18,21]
+    variants["non_explosive_pair"]=BASE+[19,20]
+    masks={"selection":np.isin(years,[2023,2024]),"confirmation":years==2025,"current":(years==2026)&(weeks>=4)&(weeks<=13)}
+    result={"coverage":{k:int(v.sum()) for k,v in masks.items()},"games":[{"id":g["id"],"season":int(g["season"]),"week":int(g["week"]),"outcome":int(g["hs"]>g["as"])} for g in games],"variants":{}}
+    for name,idx in variants.items():
+        pred=np.full(len(games),np.nan);coeff={}
+        for target in (2023,2024,2025,2026):
+            tr=(years>=2019)&(years<target);te=years==target
+            coef=fit(x[tr],y[tr],idx)
+            pred[te]=expit(x[te]@coef);coeff[str(target)]=[float(coef[i]) for i in idx if i>=17]
+        result["variants"][name]={**{k:metrics(pred[mask],y[mask]) for k,mask in masks.items()},"newCoefficients":coeff,"probabilities":[None if not np.isfinite(p) else float(p) for p in pred]}
+        print(name,{k:round(result["variants"][name][k]["logLoss"],6) for k in masks},coeff["2026"],flush=True)
+    RESULT.write_text(json.dumps(result,indent=2))
+
+if __name__=="__main__":main()
