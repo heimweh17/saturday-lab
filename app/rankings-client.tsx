@@ -10,6 +10,7 @@ import { Picker, Logo, signed, pct, dateLabel, weekName, shortConf, download } f
 import { StrengthMap } from "./strength-map";
 import { GameStrip } from "./game-strip";
 import { SnapshotPulse } from "./snapshot-pulse";
+import { TopFiveBento } from "./top-five-bento";
 import { asset } from "@/lib/paths";
 import { rankingsPath, teamPath, teamSeasonPath } from "@/lib/routes";
 import { gamePathFrom, rememberGameOrigin } from "@/lib/game-navigation";
@@ -161,30 +162,6 @@ export function RankingsClient({
 
   return (
     <div className="rankings-layout">
-      {initialWeek === 99 && currentData && (
-        <GameStrip
-          data={currentData}
-          onOpenTeam={openTeam}
-          onOpenMatchup={(game) => {
-            if (game.fixtureId && game.awayName && game.homeName) {
-              const source = { path: routePath, label: `${initialSeason} ${weekName(initialWeek)}` };
-              const href = gamePathFrom(
-                {
-                  id: game.fixtureId,
-                  season: currentData.season,
-                  awayName: game.awayName,
-                  homeName: game.homeName,
-                  neutral: Boolean(game.neutral),
-                },
-                source
-              );
-              rememberGameOrigin(href, source);
-              router.push(href);
-            }
-          }}
-        />
-      )}
-
       <main>
         <div className="rankings-heading">
           <h1>{initialSeason} Rankings</h1>
@@ -239,6 +216,34 @@ export function RankingsClient({
             </div>
           )}
         </div>
+
+        {snapshot && !error && <TopFiveBento teams={teams} onSelect={openTeam} />}
+
+        {initialWeek === 99 && currentData && (
+          <div className="inline-marquee-wrap">
+            <GameStrip
+              data={currentData}
+              onOpenTeam={openTeam}
+              onOpenMatchup={(game) => {
+                if (game.fixtureId && game.awayName && game.homeName) {
+                  const source = { path: routePath, label: `${initialSeason} ${weekName(initialWeek)}` };
+                  const href = gamePathFrom(
+                    {
+                      id: game.fixtureId,
+                      season: currentData.season,
+                      awayName: game.awayName,
+                      homeName: game.homeName,
+                      neutral: Boolean(game.neutral),
+                    },
+                    source
+                  );
+                  rememberGameOrigin(href, source);
+                  router.push(href);
+                }
+              }}
+            />
+          </div>
+        )}
 
         {error ? (
           <div className="notice" role="alert">

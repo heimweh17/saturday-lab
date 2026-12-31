@@ -1007,6 +1007,235 @@ table tbody tr:last-child td { border-bottom: 0; }
 }
 .ticker-prob i { display: block; height: 100%; }
 
+/* ──────────────────────── Top-5 Bento Hero ──────────────────────── */
+.top-bento {
+  display: grid;
+  grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.top-bento-hero {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 22px 24px;
+  border-radius: var(--r-md);
+  border: 1px solid rgba(244, 237, 224, 0.2);
+  background: var(--hero-bg);
+  color: var(--hero-fg);
+  text-align: left;
+  box-shadow: var(--shadow-sheet);
+  transition: transform 140ms ease, filter 140ms ease;
+}
+.top-bento-hero:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.04);
+}
+.top-bento-wm {
+  position: absolute;
+  right: 16px;
+  top: -10px;
+  font-family: var(--f-display);
+  font-size: 142px;
+  line-height: 1;
+  opacity: 0.14;
+  pointer-events: none;
+  user-select: none;
+}
+.top-bento-pill {
+  align-self: flex-start;
+  padding: 4px 9px;
+  border-radius: var(--r-xs);
+  background: rgba(7, 17, 13, 0.26);
+  font-family: var(--f-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  position: relative;
+  z-index: 1;
+}
+.top-bento-hero.light-ink-bg .top-bento-pill {
+  background: rgba(16, 32, 25, 0.14);
+}
+.top-bento-main {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  position: relative;
+  z-index: 1;
+}
+.top-bento-main h2 {
+  font-family: var(--f-display);
+  font-size: clamp(38px, 4.3vw, 56px);
+  line-height: 0.94;
+  text-transform: uppercase;
+  color: var(--hero-fg);
+}
+.top-bento-main p {
+  font-size: 13.5px;
+  font-weight: 600;
+  opacity: 0.88;
+  margin-top: 4px;
+}
+.top-bento-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  padding-top: 13px;
+  border-top: 1px solid rgba(255, 255, 255, 0.24);
+  position: relative;
+  z-index: 1;
+}
+.top-bento-hero.light-ink-bg .top-bento-stats {
+  border-top-color: rgba(16, 32, 25, 0.2);
+}
+.top-bento-stats span {
+  display: block;
+  font-family: var(--f-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+.top-bento-stats strong {
+  display: block;
+  font-family: var(--f-display);
+  font-size: 26px;
+  line-height: 1.08;
+  font-variant-numeric: tabular-nums;
+}
+
+.top-bento-runners {
+  display: grid;
+  grid-template-rows: repeat(4, 1fr);
+  gap: 8px;
+}
+.top-runner {
+  display: grid;
+  grid-template-columns: 46px 36px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 0 14px 0 0;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--paper-line);
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  text-align: left;
+  box-shadow: var(--shadow-sm);
+  transition: transform 120ms ease, border-color 120ms ease;
+}
+.top-runner:hover {
+  transform: translateX(3px);
+  border-color: var(--team-color);
+}
+.top-runner-rank {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--team-color);
+  color: var(--team-fg);
+  font-family: var(--f-display);
+  font-size: 26px;
+  line-height: 1;
+}
+.top-runner-info {
+  min-width: 0;
+  padding-block: 7px;
+}
+.top-runner-info strong {
+  display: block;
+  font-family: var(--f-display);
+  font-size: 21px;
+  line-height: 1.04;
+  text-transform: uppercase;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.top-runner-info small {
+  display: block;
+  font-size: 11.5px;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.top-runner-val {
+  text-align: right;
+}
+.top-runner-val b {
+  display: block;
+  font-family: var(--f-display);
+  font-size: 23px;
+  line-height: 1;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.top-runner-val small {
+  display: block;
+  font-family: var(--f-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  margin-top: 2px;
+}
+.top-runner-val small.up { color: var(--win); }
+.top-runner-val small.down { color: var(--loss); }
+.top-runner-val small.flat { color: var(--ink-muted); opacity: 0.6; }
+
+.inline-marquee-wrap {
+  margin-bottom: 18px;
+}
+.inline-marquee-wrap .game-strip {
+  padding: 0;
+  max-width: none;
+}
+
+@media (max-width: 1024px) {
+  .top-bento {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 760px) {
+  .top-bento-hero {
+    padding: 18px 16px;
+    gap: 14px;
+  }
+  .top-bento-wm {
+    font-size: 92px;
+    right: 10px;
+    opacity: 0.11;
+  }
+  .top-bento-main {
+    padding-right: 48px;
+  }
+  .top-bento-stats {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px 12px;
+  }
+  .top-runner {
+    grid-template-columns: 40px 30px 1fr auto;
+    gap: 9px;
+    padding-right: 11px;
+  }
+  .top-runner-rank {
+    font-size: 22px;
+  }
+  .top-runner-info strong {
+    font-size: 19px;
+  }
+  .top-runner-val b {
+    font-size: 20px;
+  }
+}
+
 /* ──────────────────────── Rankings Page (Hybrid: Pine & Cream + Left Board / Right Rail!) ──────────────────────── */
 .rankings-layout { display: flex; flex-direction: column; }
 
