@@ -1,7 +1,7 @@
 import 'server-only';
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
-import {gameSlug,snapshotSlug,teamPath,teamSeasonPath,teamSlug} from './routes';
+import {usesGameId,gameSlug,snapshotSlug,teamPath,teamSeasonPath,teamSlug} from './routes';
 
 export type CatalogTeam={id:string;name:string;short:string;abbr:string;conference:string;logo:string;color:string};
 export type CatalogTeamAlias=CatalogTeam&{season:number};
@@ -26,7 +26,8 @@ export const allTeamAliases=()=>{
 };
 export const allGames=()=>{
   const games=seasons.flatMap(year=>loadSeason(year).games),seen=new Set(games.map(g=>g.id));
-  for(const game of loadFixtures().games)if(!seen.has(game.id)){games.push({...game,season:2026,hs:null,as:null});seen.add(game.id)}
+  const fixtures=loadFixtures();
+  for(const game of fixtures.games)if(!seen.has(game.id)){games.push({...game,season:fixtures.season,hs:game.hs??null,as:game.as??null});seen.add(game.id)}
   return games;
 };
 export const teamBySlug=(slug:string)=>allTeamAliases().find(team=>teamSlug(team)===slug);
@@ -41,6 +42,30 @@ export const rankingSeasonParams=()=>seasons.map(season=>({season:String(season)
 export const rankingSnapshotParams=()=>seasons.flatMap(season=>seasonWeeks(season).filter(week=>week!==99).map(week=>({season:String(season),snapshot:snapshotSlug(week)})));
 export const weekFromSnapshotSlug=(value:string)=>{const match=/^(week|postseason)-(\d+)$/.exec(value);if(!match)return null;return match[1]==='week'?Number(match[2]):30+Number(match[2])};
 export const hasSnapshot=(season:number,week:number)=>seasons.includes(season)&&seasonWeeks(season).includes(week);
-export const gameBySlug=(season:number,slug:string)=>allGames().find(game=>game.season===season&&(gameSlug(game)===slug||(season===2026&&(game.week>=30||game.awayName==='TBD'||game.homeName==='TBD')&&game.id===slug)));
-export const gameParams=()=>allGames().flatMap(game=>[{season:String(game.season),game:gameSlug(game)},...(game.season===2026&&(game.week>=30||game.awayName==='TBD'||game.homeName==='TBD')?[{season:String(game.season),game:game.id}]:[])]);
+// Already published before the 2026 bracket and site corrections. Keep bookmarks valid.
+const legacySlugs:Record<string,string>={
+  "401874404": "north-texas-mean-green-vs-buffalo-bulls-401874404",
+  "401932016": "fresno-state-bulldogs-vs-south-alabama-jaguars-401932016",
+  "401874405": "uconn-huskies-vs-florida-atlantic-owls-401874405",
+  "401874416": "tbd-vs-unlv-rebels-401874416",
+  "401874417": "virginia-cavaliers-vs-tbd-401874417",
+  "401874419": "tbd-vs-north-carolina-tar-heels-401874419",
+  "401874427": "louisville-cardinals-vs-tbd-401874427",
+  "401874299": "tbd-vs-utah-utes-401874299",
+  "401874320": "tbd-vs-notre-dame-fighting-irish-401874320",
+  "401874342": "tbd-vs-georgia-bulldogs-401874342",
+  "401874321": "tbd-vs-wake-forest-demon-deacons-401874321"
+};
+const routeIndex=new Map<string,CatalogGame>();
+for(const game of allGames()){
+  const slugs=new Set([gameSlug(game)]);
+  if(usesGameId(game)) slugs.add(game.id);
+  if(game.season===2026 && legacySlugs[game.id]) slugs.add(legacySlugs[game.id]);
+  for(const slug of slugs) routeIndex.set(`${game.season}/${slug}`,game);
+}
+export const gameBySlug=(season:number,slug:string)=>routeIndex.get(`${season}/${slug}`);
+export const gameParams=()=>Array.from(routeIndex.keys(),key=>{
+  const [season,game]=key.split('/');
+  return {season,game};
+});
 export const recentMeetings=(game:CatalogGame,limit=4)=>allGames().filter(other=>other.completed&&other.id!==game.id&&other.date<game.date&&other.season>=game.season-4&&((other.home===game.home&&other.away===game.away)||(other.home===game.away&&other.away===game.home))).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,limit);

@@ -66,6 +66,9 @@ URLs are product behavior, not incidental router state.
 
 ### Games
 
+- For 2026 postseason (week >= 30), link to `/games/2026/<game-id>/` via `gamePath` or `gamePathFrom`. Always pass the week. Names, opponent IDs, orientation and neutral site may change after static export. Preserve published slug aliases. Regular-season and prior-season game URLs retain their slugs.
+- `npm run check:data` checks every live link against the actual static route catalog. `python analytics/sync_new_fixtures.py` reconciles identity changes even when the game ID already exists. Score-only changes stay in the live feed. Pass `--refresh` for the weekly schedule snapshot. Only new paths require another export.
+
 - `/games/2026/florida-gators-at-tennessee-volunteers-<game-id>/` is a permanent game identity.
 - The ESPN game ID is the stable unique key. Do not create a second identity for the same game.
 - Links into a game may add `from` and `fromLabel` query parameters. `lib/game-navigation.ts` validates them as internal paths and records a short-lived session marker. The Back button uses real history only when the marker proves the user actually arrived from that page; otherwise it routes to the exact saved path.
@@ -83,7 +86,7 @@ Important files:
 |---|---|
 | `manifest.json` | Available seasons, latest season, source audit, high-level config. Weekly/research publication only. |
 | `<season>.json` | Weekly snapshots, teams, completed games, frozen historical predictions, production model payload. Historical seasons are immutable. |
-| `fixtures.json` | Full current-season published schedule and coverage audit. Refreshed weekly and extended when a new game ID requires a static route. |
+| `fixtures.json` | Full current-season published schedule and coverage audit. Refreshed weekly and reconciled with live matchup changes between builds. |
 | `live-2026.json` | Mutable current-game feed. Refreshed hourly without a full site build. |
 | `box-<season>.json` | Team box-score archive. Historical files are fixed; current year updates weekly. |
 | `periods-<season>.json` | Validated scoring by period. Current completed live periods are archived weekly. |

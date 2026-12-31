@@ -11,7 +11,7 @@
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
-    "check:data": "node scripts/check-published-data.mjs",
+    "check:data": "node scripts/check-published-data.mjs && node scripts/check-game-routes.mjs",
     "social:generate": "node scripts/social/generate.mjs",
     "social:recap": "node scripts/social/generate-recap.mjs",
     "test:social": "node --test scripts/social/test-social.mjs",

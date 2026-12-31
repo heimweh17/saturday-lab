@@ -142,6 +142,7 @@ jobs:
           python analytics/weekly_refresh.py
           python analytics/fixtures.py
           python analytics/live_feed.py
+          python analytics/sync_new_fixtures.py --refresh
       - name: Capture exact model inputs for independent research archive
         id: research_capture
         if: steps.readiness.outputs.ready == 'true'

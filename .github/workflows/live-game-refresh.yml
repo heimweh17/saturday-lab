@@ -63,23 +63,16 @@ jobs:
             echo "Refresh attempt $attempt failed; retrying in ${delay}s." >&2
             sleep "$delay"
           done
-      - name: Add newly announced games to the static catalog
+      - name: Sync game identities and detect new routes
         id: new_games
-        shell: bash
-        run: |
-          python analytics/sync_new_fixtures.py
-          if git diff --quiet -- public/data/fixtures.json; then
-            echo "added=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "added=true" >> "$GITHUB_OUTPUT"
-          fi
+        run: python analytics/sync_new_fixtures.py
       - uses: actions/setup-node@v7
-        if: steps.new_games.outputs.added == 'true'
+        if: steps.new_games.outputs.rebuild == 'true'
         with:
           node-version: "22"
           cache: npm
       - name: Build routes for newly announced games
-        if: steps.new_games.outputs.added == 'true'
+        if: steps.new_games.outputs.rebuild == 'true'
         run: |
           npm ci
           npm run check:data
@@ -97,7 +90,7 @@ jobs:
           git commit -m "Refresh current game feed"
           git push origin HEAD:main
       - name: Publish new game routes
-        if: steps.new_games.outputs.added == 'true'
+        if: steps.new_games.outputs.rebuild == 'true'
         run: node scripts/publish-pages.mjs
       - name: Backstop the weekly model publication
         env:

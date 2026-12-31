@@ -34,6 +34,16 @@ class PostseasonTest(unittest.TestCase):
         self.assertEqual(sync_new_fixtures.sync(fixtures, live), 1)
         self.assertEqual(sync_new_fixtures.sync(fixtures, live), 0)
         self.assertEqual(fixtures["games"][0]["week"], 31)
+        game = live["games"][0]
+        game.update(away="3", awayName="Resolved", neutral=True)
+        self.assertEqual(sync_new_fixtures.reconcile(fixtures, live), (0, 1, False))
+        self.assertEqual(fixtures["games"][0]["away"], "3")
+        game.update(completed=True, hs=3, status="STATUS_FINAL", **{"as": 7})
+        self.assertEqual(sync_new_fixtures.reconcile(fixtures, live), (0, 0, False))
+        self.assertEqual(sync_new_fixtures.reconcile(fixtures, live, True), (0, 1, False))
+        self.assertEqual(sync_new_fixtures.reconcile(fixtures, live, True), (0, 0, False))
+        game.update(week=14)
+        self.assertEqual(sync_new_fixtures.reconcile(fixtures, live), (0, 1, True))
 
 
 if __name__ == "__main__":
