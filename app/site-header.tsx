@@ -22,21 +22,10 @@ export function SiteHeader() {
   return (
     <header className="masthead">
       <div className="masthead-inner">
-        <div className="brand-group">
-          <Link className="brand" href="/" aria-label="Saturday Lab home">
-            <BrandMark size={32} />
-            <span className="brand-word">Saturday Lab</span>
-          </Link>
-          <a
-            className="sister-link"
-            href="https://heimweh17.github.io/court-lab/"
-            target="_blank"
-            rel="noreferrer"
-            aria-label="Court Lab college basketball sister site"
-          >
-            Basketball ↗
-          </a>
-        </div>
+        <Link className="brand" href="/" aria-label="Saturday Lab home">
+          <BrandMark size={32} />
+          <span className="brand-word">Saturday Lab</span>
+        </Link>
         <nav className="route-nav" aria-label="Primary navigation">
           {primaryItems.map(([href, label]) => {
             const active = isActive(href, label);
