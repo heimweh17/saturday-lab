@@ -11,6 +11,8 @@ try{
  const result=spawnSync(process.execPath,['node_modules/next/dist/bin/next','build','--webpack'],{cwd:root,stdio:'inherit',env:{...process.env,STATIC_EXPORT:'1',NEXT_PUBLIC_BASE_PATH:process.env.NEXT_PUBLIC_BASE_PATH??'/saturday-lab'}});
  if(result.status!==0)process.exitCode=result.status??1;
  else {
+   const prefetch=spawnSync(process.execPath,['scripts/pages-prefetch.mjs'],{cwd:root,stdio:'inherit'});
+   if(prefetch.status!==0)throw Error('Invalid static prefetch files');
    const routes=spawnSync(process.execPath,['scripts/check-game-routes.mjs','--exported'],{cwd:root,stdio:'inherit'});
    if(routes.status!==0)process.exitCode=routes.status??1;
    else writeFileSync(resolve(root,'out/.nojekyll'),'');
