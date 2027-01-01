@@ -126,8 +126,14 @@ export function GamesPageClient() {
   useEffect(() => {
     const c = new AbortController();
     Promise.all([
-      fetch(asset("/data/2026.json"), { signal: c.signal }).then((r) => r.json()),
-      fetch(asset("/data/fixtures.json"), { signal: c.signal }).then((r) => r.json()),
+      fetch(asset("/data/2026.json"), { signal: c.signal }).then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      }),
+      fetch(asset("/data/fixtures.json"), { signal: c.signal }).then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      }),
       fetchLiveFeed(2026, c.signal).catch(() => null),
     ])
       .then(([season, schedule, current]) => {
@@ -142,14 +148,20 @@ export function GamesPageClient() {
         const weeks = [...new Set(source.map((g) => g.week))];
         const params = new URLSearchParams(window.location.search);
         const requested = params.get("view");
-        setView(
+        const nextView =
           requested === "recent" || (requested?.startsWith("week-") && weeks.includes(Number(requested.slice(5))))
             ? requested
             : active.length
               ? `week-${active[0].week}`
               : future.length
                 ? `week-${future[0].week}`
-                : "recent"
+                : "recent";
+        const requestedStatus = params.get("status");
+        setView(nextView);
+        setStatusFilter(
+          nextView !== "recent" && (requestedStatus === "live" || requestedStatus === "upcoming" || requestedStatus === "final")
+            ? requestedStatus
+            : "all"
         );
         setQuery(params.get("q") ?? "");
         setReady(true);
@@ -187,10 +199,12 @@ export function GamesPageClient() {
     const url = new URL(window.location.href);
     if (view === "recent") url.searchParams.delete("view");
     else url.searchParams.set("view", view);
+    if (view === "recent" || statusFilter === "all") url.searchParams.delete("status");
+    else url.searchParams.set("status", statusFilter);
     if (query.trim()) url.searchParams.set("q", query.trim());
     else url.searchParams.delete("q");
     window.history.replaceState(window.history.state, "", url);
-  }, [view, query, ready]);
+  }, [view, statusFilter, query, ready]);
 
   const model = useMemo(() => {
     if (!data || !fixtures) return { teams: new Map<string, Team>(), games: [] as HubGame[], weeks: [] as number[] };
@@ -272,6 +286,7 @@ export function GamesPageClient() {
 
   const returnParams = new URLSearchParams();
   if (view !== "recent") returnParams.set("view", view);
+  if (view !== "recent" && statusFilter !== "all") returnParams.set("status", statusFilter);
   if (query.trim()) returnParams.set("q", query.trim());
   const gameReturn = { path: `/games/${returnParams.size ? `?${returnParams}` : ""}`, label: "Scores" };
   const refreshTime = lastRefresh ?? live?.updatedAt ?? null;
@@ -309,7 +324,7 @@ export function GamesPageClient() {
           <Search size={15} />
           <input aria-label="Find games by team" placeholder="Find a team…" value={query} onChange={(e) => setQuery(e.target.value)} />
         </label>
-        {view !== "recent" && (counts.live > 0 || (counts.upcoming > 0 && counts.final > 0)) && (
+        {view !== "recent" && (statusFilter !== "all" || counts.live > 0 || (counts.upcoming > 0 && counts.final > 0)) && (
           <div className="filter-pills" role="group" aria-label="Status">
             {(
               [

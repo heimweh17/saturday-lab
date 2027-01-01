@@ -1,34 +1,64 @@
 "use client";
 import { useMemo, useRef, useState } from "react";
-import type { CSSProperties, PointerEvent } from "react";
+import type { CSSProperties, Dispatch, PointerEvent, SetStateAction } from "react";
 import { ArrowUpRight, Expand, RotateCcw, ScanLine, Search, X } from "lucide-react";
 import type { Team } from "./types";
 import { Logo, signed, pct, shortConf } from "./ui";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
 type View = { x: number; y: number; w: number; h: number };
+type MapState = {
+  hoverId: string | null;
+  pinnedId: string | null;
+  confFilter: string;
+  search: string;
+  zoom: number;
+  center: { x: number; y: number };
+};
 
 const CONF_ORDER = ["SEC", "Big Ten", "Big 12", "ACC", "American", "MWC", "Sun Belt", "MAC", "CUSA", "Indep."];
+
+const clampCenter = (cx: number, cy: number, zoom: number) => {
+  const half = 0.5 / zoom;
+  return {
+    x: Math.max(half, Math.min(1 - half, cx)),
+    y: Math.max(half, Math.min(1 - half, cy)),
+  };
+};
 
 function Field({
   teams,
   onSelect,
+  state,
+  setState,
   large = false,
 }: {
   teams: Team[];
   onSelect: (id: string) => void;
+  state: MapState;
+  setState: Dispatch<SetStateAction<MapState>>;
   large?: boolean;
 }) {
-  const [hoverId, setHoverId] = useState<string | null>(null);
-  const [pinnedId, setPinnedId] = useState<string | null>(null);
-  const [confFilter, setConfFilter] = useState<string>("all");
-  const [search, setSearch] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
+  const { hoverId, pinnedId, confFilter, search, zoom, center } = state;
 
   const width = large ? 960 : 660;
   const height = large ? 600 : 450;
-  const [view, setView] = useState<View>({ x: 0, y: 0, w: width, h: height });
+  const wView = width / zoom;
+  const hView = height / zoom;
+  const clamped = clampCenter(center.x, center.y, zoom);
+  const view: View = {
+    x: (clamped.x - 0.5 / zoom) * width,
+    y: (clamped.y - 0.5 / zoom) * height,
+    w: wView,
+    h: hView,
+  };
   const drag = useRef<{ x: number; y: number; view: View } | null>(null);
+
+  const setHoverId = (id: string | null) => setState((s) => (s.hoverId === id ? s : { ...s, hoverId: id }));
+  const setPinnedId = (id: string | null) => setState((s) => (s.pinnedId === id ? s : { ...s, pinnedId: id }));
+  const setConfFilter = (conf: string) => setState((s) => ({ ...s, confFilter: conf }));
+  const setSearch = (val: string) => setState((s) => ({ ...s, search: val }));
 
   const left = 48;
   const right = width - 22;
@@ -36,10 +66,11 @@ function Field({
   const bottom = height - 48;
   const x = (v: number) => Math.max(left, Math.min(right, (left + right) / 2 + (v / 38) * ((right - left) / 2)));
   const y = (v: number) => Math.max(top, Math.min(bottom, (top + bottom) / 2 - (v / 38) * ((bottom - top) / 2)));
+  const normX = (v: number) => x(v) / width;
+  const normY = (v: number) => y(v) / height;
   const midX = x(0);
   const midY = y(0);
   const ticks = [-30, -15, 0, 15, 30];
-  const zoom = width / view.w;
 
   const availableConfs = useMemo(() => {
     const present = new Set(teams.map((t) => shortConf(t.conference)));
@@ -139,20 +170,10 @@ function Field({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [teams, active?.id, pinnedId, confFilter, large, width, height]);
 
-  const clampView = (next: View): View => ({
-    ...next,
-    x: Math.max(0, Math.min(width - next.w, next.x)),
-    y: Math.max(0, Math.min(height - next.h, next.y)),
-  });
-
   const setZoom = (nextZoom: number) =>
-    setView((current) => {
+    setState((current) => {
       const z = Math.max(1, Math.min(5, nextZoom));
-      const w = width / z;
-      const h = height / z;
-      const cx = current.x + current.w / 2;
-      const cy = current.y + current.h / 2;
-      return clampView({ x: cx - w / 2, y: cy - h / 2, w, h });
+      return { ...current, zoom: z, center: clampCenter(current.center.x, current.center.y, z) };
     });
 
   const onPointerDown = (event: PointerEvent<SVGSVGElement>) => {
@@ -165,7 +186,9 @@ function Field({
     const rect = event.currentTarget.getBoundingClientRect();
     const dx = ((event.clientX - drag.current.x) / rect.width) * drag.current.view.w;
     const dy = ((event.clientY - drag.current.y) / rect.height) * drag.current.view.h;
-    setView(clampView({ ...drag.current.view, x: drag.current.view.x - dx, y: drag.current.view.y - dy }));
+    const nextCx = (drag.current.view.x - dx + drag.current.view.w / 2) / width;
+    const nextCy = (drag.current.view.y - dy + drag.current.view.h / 2) / height;
+    setState((current) => ({ ...current, center: clampCenter(nextCx, nextCy, current.zoom) }));
   };
   const onPointerUp = (event: PointerEvent<SVGSVGElement>) => {
     drag.current = null;
@@ -173,62 +196,75 @@ function Field({
   };
 
   const focusConference = (conf: string) => {
-    setConfFilter(conf);
-    setPinnedId(null);
-    setSearch("");
     if (conf === "all") {
-      setView({ x: 0, y: 0, w: width, h: height });
+      setState((s) => ({ ...s, confFilter: "all", pinnedId: null, search: "", zoom: 1, center: { x: 0.5, y: 0.5 } }));
       return;
     }
     const group = teams.filter((t) => shortConf(t.conference) === conf);
-    if (!group.length) return;
-    const xs = group.map((t) => x(t.offense));
-    const ys = group.map((t) => y(t.defense));
-    const x0 = Math.max(0, Math.min(...xs) - 70);
-    const x1 = Math.min(width, Math.max(...xs) + 70);
-    const y0 = Math.max(0, Math.min(...ys) - 65);
-    const y1 = Math.min(height, Math.max(...ys) + 65);
-    const z = Math.max(1, Math.min(2.6, Math.min(width / (x1 - x0), height / (y1 - y0))));
-    const w = width / z;
-    const h = height / z;
-    setView(clampView({ x: (x0 + x1) / 2 - w / 2, y: (y0 + y1) / 2 - h / 2, w, h }));
+    if (!group.length) {
+      setConfFilter(conf);
+      return;
+    }
+    const xs = group.map((t) => normX(t.offense));
+    const ys = group.map((t) => normY(t.defense));
+    const x0 = Math.max(0, Math.min(...xs) - 0.09);
+    const x1 = Math.min(1, Math.max(...xs) + 0.09);
+    const y0 = Math.max(0, Math.min(...ys) - 0.12);
+    const y1 = Math.min(1, Math.max(...ys) + 0.12);
+    const z = Math.max(1, Math.min(2.6, Math.min(1 / Math.max(0.01, x1 - x0), 1 / Math.max(0.01, y1 - y0))));
+    setState((s) => ({
+      ...s,
+      confFilter: conf,
+      pinnedId: null,
+      search: "",
+      zoom: z,
+      center: clampCenter((x0 + x1) / 2, (y0 + y1) / 2, z),
+    }));
   };
 
   const focusCluster = () => {
-    setPinnedId(null);
-    setConfFilter("all");
-    setSearch("");
-    const xs = teams.map((t) => x(t.offense)).sort((a, b) => a - b);
-    const ys = teams.map((t) => y(t.defense)).sort((a, b) => a - b);
+    const xs = teams.map((t) => normX(t.offense)).sort((a, b) => a - b);
+    const ys = teams.map((t) => normY(t.defense)).sort((a, b) => a - b);
     const lo = Math.floor(teams.length * 0.06);
     const hi = Math.max(lo + 1, Math.ceil(teams.length * 0.94) - 1);
-    const x0 = Math.max(0, xs[lo] - 50);
-    const x1 = Math.min(width, xs[hi] + 50);
-    const y0 = Math.max(0, ys[lo] - 50);
-    const y1 = Math.min(height, ys[hi] + 50);
-    const z = Math.max(1, Math.min(3.5, Math.min(width / (x1 - x0), height / (y1 - y0))));
-    const w = width / z;
-    const h = height / z;
-    setView(clampView({ x: (x0 + x1) / 2 - w / 2, y: (y0 + y1) / 2 - h / 2, w, h }));
+    const x0 = Math.max(0, xs[lo] - 0.07);
+    const x1 = Math.min(1, xs[hi] + 0.07);
+    const y0 = Math.max(0, ys[lo] - 0.09);
+    const y1 = Math.min(1, ys[hi] + 0.09);
+    const z = Math.max(1, Math.min(3.5, Math.min(1 / Math.max(0.01, x1 - x0), 1 / Math.max(0.01, y1 - y0))));
+    setState((s) => ({
+      ...s,
+      pinnedId: null,
+      confFilter: "all",
+      search: "",
+      zoom: z,
+      center: clampCenter((x0 + x1) / 2, (y0 + y1) / 2, z),
+    }));
   };
 
   const focusTeam = (team: Team) => {
     const z = 2.1;
-    const w = width / z;
-    const h = height / z;
-    setPinnedId(team.id);
-    setHoverId(null);
-    setSearch(team.short);
     setSearchOpen(false);
-    setView(clampView({ x: x(team.offense) - w / 2, y: y(team.defense) - h / 2, w, h }));
+    setState((s) => ({
+      ...s,
+      pinnedId: team.id,
+      hoverId: null,
+      search: team.short,
+      zoom: z,
+      center: clampCenter(normX(team.offense), normY(team.defense), z),
+    }));
   };
 
   const resetAll = () => {
-    setView({ x: 0, y: 0, w: width, h: height });
-    setPinnedId(null);
-    setHoverId(null);
-    setConfFilter("all");
-    setSearch("");
+    setSearchOpen(false);
+    setState({
+      hoverId: null,
+      pinnedId: null,
+      confFilter: "all",
+      search: "",
+      zoom: 1,
+      center: { x: 0.5, y: 0.5 },
+    });
   };
 
   const searchBlock = (
@@ -528,6 +564,15 @@ function Field({
 }
 
 export function StrengthMap({ teams, onSelect }: { teams: Team[]; onSelect: (id: string) => void }) {
+  const [mapState, setMapState] = useState<MapState>({
+    hoverId: null,
+    pinnedId: null,
+    confFilter: "all",
+    search: "",
+    zoom: 1,
+    center: { x: 0.5, y: 0.5 },
+  });
+
   return (
     <section className="strength-map-panel" aria-label="Offense and defense map">
       <div className="map-head">
@@ -544,11 +589,11 @@ export function StrengthMap({ teams, onSelect }: { teams: Team[]; onSelect: (id:
                 Offense × Defense
               </DialogTitle>
             </DialogHeader>
-            <Field teams={teams} onSelect={onSelect} large />
+            <Field teams={teams} onSelect={onSelect} state={mapState} setState={setMapState} large />
           </DialogContent>
         </Dialog>
       </div>
-      <Field teams={teams} onSelect={onSelect} />
+      <Field teams={teams} onSelect={onSelect} state={mapState} setState={setMapState} />
     </section>
   );
 }

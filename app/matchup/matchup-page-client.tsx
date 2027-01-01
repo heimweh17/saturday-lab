@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { Button } from "@/components/ui/button";
 import type { Report, Season } from "@/app/types";
 import { Matchup } from "@/app/matchup";
 import { asset } from "@/lib/paths";
@@ -13,14 +14,23 @@ export function MatchupPageClient() {
   const [data, setData] = useState<Season | null>(null);
   const [report, setReport] = useState<Report | null>(null);
   const [defaults, setDefaults] = useState<Defaults | null>(null);
+  const [error, setError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   const remember = useCallback((a: string, b: string, venue: "a" | "b" | "neutral") => {
     if (b !== "__choose__") localStorage.setItem(storageKey, JSON.stringify({ a, b, venue }));
   }, []);
 
   useEffect(() => {
-    Promise.all([fetch(asset("/data/2026.json")).then((r) => r.json()), fetch(asset("/data/report.json")).then((r) => r.json())]).then(
-      ([rawData, rawReport]) => {
+    const controller = new AbortController();
+    const loadJson = (path: string) =>
+      fetch(asset(path), { signal: controller.signal }).then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      });
+
+    Promise.all([loadJson("/data/2026.json"), loadJson("/data/report.json")])
+      .then(([rawData, rawReport]) => {
         const season = rawData as Season;
         const snapshot = season.snapshots["99"];
         const valid = (id: string | null) => Boolean(id && snapshot.teams.some((t) => t.id === id));
@@ -40,12 +50,40 @@ export function MatchupPageClient() {
             next = { a: saved!.a!, b: saved!.b!, venue: saved?.venue === "a" || saved?.venue === "b" ? saved.venue : "neutral", label: "Recent" };
           else next = { a: ranked[0].id, b: ranked[1].id, venue: "neutral", label: "Top two" };
         }
+        setError(false);
         setData(season);
         setReport(rawReport as Report);
         setDefaults(next);
-      }
+      })
+      .catch((e) => {
+        if (e.name !== "AbortError") setError(true);
+      });
+    return () => controller.abort();
+  }, [query, attempt]);
+
+  const retry = () => {
+    setError(false);
+    setData(null);
+    setReport(null);
+    setDefaults(null);
+    setAttempt((n) => n + 1);
+  };
+
+  if (error) {
+    return (
+      <main>
+        <div className="route-intro">
+          <h1>Compare</h1>
+        </div>
+        <div className="notice notice-row" role="alert">
+          <span>Matchup data could not load.</span>
+          <Button variant="outline" size="sm" className="btn-on-dark" onClick={retry}>
+            Retry
+          </Button>
+        </div>
+      </main>
     );
-  }, [query]);
+  }
 
   if (!data || !report || !defaults) {
     return (
