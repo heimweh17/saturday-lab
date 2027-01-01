@@ -23,6 +23,21 @@ const params=gameParams();
 const paths=new Set(params.map(p=>`/games/${p.season}/${p.game}/`));
 assert.equal(paths.size,params.length,'Duplicate static game paths');
 const live=JSON.parse(readFileSync(`public/data/live-${latestSeason}.json`,'utf8'));
+const {scheduledAwayChance}=load('./scheduled-probability');
+const season=JSON.parse(readFileSync(`public/data/${latestSeason}.json`,'utf8'));
+const teams=new Map(season.snapshots['99'].teams.map(t=>[t.id,t]));
+for(const g of live.games){
+  const args=[teams.get(g.away),teams.get(g.home),season.model];
+  if(g.status!=='STATUS_SCHEDULED'||g.completed){
+    assert.equal(scheduledAwayChance(g,...args),null);
+  }else if(g.pregame){
+    assert.equal(scheduledAwayChance(g,...args),1-g.pregame.homeWinProbability);
+    if(g.pregame.snapshotThrough===season.snapshots['99'].through && g.fbs){
+      const fallback=scheduledAwayChance({...g,pregame:null},...args);
+      assert(fallback!==null && Math.abs(fallback+g.pregame.homeWinProbability-1)<1e-7, 'Inconsistent preview '+g.id);
+    }
+  }
+}
 const missing=live.games.map(gamePath).filter(path=>!paths.has(path));
 assert.deepEqual(missing,[],'Live links missing from static catalog');
 for(const g of live.games){

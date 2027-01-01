@@ -285,7 +285,8 @@ def main():
         if game["state"] == "pre":
             current_through = season_data["snapshots"]["99"].get("through")
             prior_pregame = (prior or {}).get("pregame") or {}
-            if prior and prior.get("date") == game["date"] and prior_pregame.get("snapshotThrough") == current_through and prior_pregame.get("features"):
+            if (prior and all(prior.get(field) == game[field] for field in ("date", "home", "away", "neutral"))
+                    and prior_pregame.get("snapshotThrough") == current_through and prior_pregame.get("features")):
                 game["pregame"] = prior["pregame"]
             else:
                 game["pregame"] = pregame_prediction(game, season_data)

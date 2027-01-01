@@ -1,6 +1,42 @@
-import type {Metadata} from 'next';
-import Link from 'next/link';
+import type { Metadata } from "next";
+import Link from "next/link";
+import { CalendarDays, Compass, LineChart } from "lucide-react";
 
-export const metadata:Metadata={title:'Introduction | Saturday Lab',description:'A quick guide to following games, rankings and forecasts on Saturday Lab.'};
+export const metadata: Metadata = {
+  title: "About | Saturday Lab",
+  description: "College football rankings, scores, team reports and matchup forecasts.",
+};
 
-export default function IntroductionPage(){return <main><header className="route-intro intro-heading"><span className="scoreline">START HERE</span><h1>Introduction</h1><p>Saturday Lab is a college football data desk for following teams, games and the national picture. You do not need to know the model to use it.</p></header><div className="intro-grid"><section className="surface"><span>01</span><h2>Follow the games</h2><p><Link href="/games/">Scores &amp; schedule</Link> shows recent finals and upcoming forecasts. Live game checks run throughout the week and more often on Saturdays. Open any matchup for the full game page.</p></section><section className="surface"><span>02</span><h2>Read the rankings</h2><p>The national ranking is a weekly snapshot published on Monday after the weekend data is complete. It stays fixed during the week, so a Friday result can appear before it enters the next ranking.</p></section><section className="surface"><span>03</span><h2>Look back or ahead</h2><p>Team pages collect results, statistics and future win chances. Historical ranking URLs let you revisit what the field looked like in an earlier week.</p></section></div><section className="surface intro-next"><div><span className="scoreline">GO DEEPER WHEN YOU WANT</span><h2>The details are still available</h2><p><Link href="/methodology/">Methodology</Link> explains the calculations and data limits. <Link href="/model/">Model</Link> contains the validation evidence. Neither is required for ordinary browsing.</p></div><Link className="intro-action" href="/teams/">Find a team →</Link></section></main>}
+export default function IntroductionPage() {
+  return (
+    <main>
+      <header className="route-intro">
+        <h1>About</h1>
+      </header>
+      <div className="intro-grid">
+        <section className="surface">
+          <div className="intro-step-num"><CalendarDays size={15} /> 01</div>
+          <h2>Scores</h2>
+          <p><Link href="/games/">Scores &amp; schedule</Link> tracks finals and upcoming games continuously through the week and Saturdays.</p>
+        </section>
+        <section className="surface">
+          <div className="intro-step-num"><LineChart size={15} /> 02</div>
+          <h2>Rankings</h2>
+          <p>National ratings lock every Monday once weekend data are complete. Live finals appear ahead of the next ranking update.</p>
+        </section>
+        <section className="surface">
+          <div className="intro-step-num"><Compass size={15} /> 03</div>
+          <h2>Teams &amp; archive</h2>
+          <p>Every team and weekly snapshot has a permanent link with results, splits and frozen pregame win chances.</p>
+        </section>
+      </div>
+      <section className="surface intro-next">
+        <div>
+          <h2>Under the hood</h2>
+          <p><Link href="/methodology/">Methodology</Link> documents formulas and limits. <Link href="/model/">Model</Link> publishes full validation.</p>
+        </div>
+        <Link className="intro-action" href="/teams/">Teams →</Link>
+      </section>
+    </main>
+  );
+}
