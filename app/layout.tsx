@@ -4,6 +4,7 @@ import "./globals.css";
 import "./editorial.css";
 import { SiteHeader } from "./site-header";
 import { BrandMark } from "./brand-mark";
+import { AuthorModal } from "./author-modal";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://heimweh17.github.io/saturday-lab/"),
@@ -49,11 +50,16 @@ export default function RootLayout({
                 <Link href="/model/">Model</Link>
                 <Link href="/methodology/">Methodology</Link>
                 <Link href="/legal/">Sources &amp; legal</Link>
-                <a href="https://github.com/heimweh17/saturday-lab" target="_blank" rel="noreferrer">GitHub</a>
+                <a href="https://heimweh17.github.io/court-lab/" target="_blank" rel="noreferrer">
+                  Court Lab ↗
+                </a>
+                <a href="https://github.com/heimweh17/saturday-lab" target="_blank" rel="noreferrer">
+                  GitHub
+                </a>
               </nav>
               <div className="footer-legal">
                 <span>Not affiliated with ESPN, the NCAA or any university. Team names and marks belong to their respective owners.</span>
-                <span>Independent personal project</span>
+                <AuthorModal />
               </div>
             </div>
           </footer>
